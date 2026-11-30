@@ -5,21 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Арабский минимум</title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=5">
+    <link rel="stylesheet" href="style.css?v=6">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
     <div class="container">
         <header class="header">
+            <div class="levels-bar" id="levels-bar">
+                <button class="level-tab active" data-level="1" type="button">
+                    <span class="lvl-ru">1. Старт</span>
+                    <span class="lvl-ar" dir="rtl">البِدَايَة</span>
+                </button>
+                <button class="level-tab" data-level="2" type="button">
+                    <span class="lvl-ru">2. База</span>
+                    <span class="lvl-ar" dir="rtl">الأَسَاس</span>
+                </button>
+                <button class="level-tab" data-level="3" type="button">
+                    <span class="lvl-ru">3. Уверенный</span>
+                    <span class="lvl-ar" dir="rtl">التَّقَدُّم</span>
+                </button>
+                <button class="level-tab" data-level="4" type="button">
+                    <span class="lvl-ru">4. Свободный</span>
+                    <span class="lvl-ar" dir="rtl">الطَّلَاقَة</span>
+                </button>
+            </div>
+
             <div class="top-bar">
                 <select id="category-select" class="category-select" aria-label="Выбор темы">
-                    <option value="all">Все темы</option>
+                    <option value="all">Все темы уровня</option>
                 </select>
                 <button id="mode-btn" class="mode-btn" type="button" title="Сменить направление перевода">АР → РУ</button>
                 <button id="reset-btn" class="reset-btn" type="button" title="Сбросить прогресс">↺</button>
             </div>
+
             <div class="stats-bar">
-                <span id="learned-stats">Выучено: 0 / 300 (0%)</span>
+                <span id="learned-stats">Выучено: 0 / 250 (0%)</span>
                 <span id="progress-text">Урок: 1 из 20</span>
             </div>
             <div class="progress-track">
@@ -58,6 +78,6 @@
         </footer>
     </div>
 
-    <script src="app.js?v=5"></script>
+    <script src="app.js?v=6"></script>
 </body>
 </html>

@@ -8,6 +8,7 @@ let allWords = [];
 let learnedIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
 let queue = [];
 let currentIndex = 0;
+let selectedLevel = 1;
 let selectedCategory = 'all';
 let isReverse = false;
 
@@ -27,11 +28,13 @@ const modeBtn = document.getElementById('mode-btn');
 const resetBtn = document.getElementById('reset-btn');
 const speakBtnFront = document.getElementById('speak-btn-front');
 const speakBtnBack = document.getElementById('speak-btn-back');
+const levelTabs = document.querySelectorAll('.level-tab');
 
 async function initApp() {
     try {
         const response = await fetch('words.json?v=' + Date.now());
         allWords = await response.json();
+        updateLevelTabsState();
         populateCategories();
         buildQueue();
         updateStats();
@@ -42,22 +45,38 @@ async function initApp() {
     }
 }
 
+function getLevelWords() {
+    return allWords.filter(w => (w.level || 1) === selectedLevel);
+}
+
+function updateLevelTabsState() {
+    levelTabs.forEach(tab => {
+        const lvl = Number(tab.dataset.level);
+        const hasWords = allWords.some(w => (w.level || 1) === lvl);
+        tab.classList.toggle('locked', !hasWords);
+        tab.classList.toggle('active', lvl === selectedLevel);
+    });
+}
+
 function populateCategories() {
-    categorySelect.innerHTML = '<option value="all">Все темы (' + allWords.length + ')</option>';
-    const categories = [...new Set(allWords.map(w => w.cat))];
+    const levelWords = getLevelWords();
+    categorySelect.innerHTML = `<option value="all">Все темы уровня (${levelWords.length})</option>`;
+    const categories = [...new Set(levelWords.map(w => w.cat))];
     categories.forEach(cat => {
-        const count = allWords.filter(w => w.cat === cat).length;
+        const count = levelWords.filter(w => w.cat === cat).length;
         const option = document.createElement('option');
         option.value = cat;
         option.textContent = `${cat} (${count})`;
         categorySelect.appendChild(option);
     });
+    selectedCategory = 'all';
 }
 
 function buildQueue() {
+    const levelWords = getLevelWords();
     const filtered = selectedCategory === 'all'
-        ? allWords
-        : allWords.filter(w => w.cat === selectedCategory);
+        ? levelWords
+        : levelWords.filter(w => w.cat === selectedCategory);
 
     const unlearned = filtered.filter(w => !learnedIds.has(w.id));
     const sourcePool = unlearned.length > 0 ? unlearned : filtered;
@@ -72,9 +91,10 @@ function saveProgress() {
 }
 
 function updateStats() {
+    const levelWords = getLevelWords();
     const filtered = selectedCategory === 'all'
-        ? allWords
-        : allWords.filter(w => w.cat === selectedCategory);
+        ? levelWords
+        : levelWords.filter(w => w.cat === selectedCategory);
 
     const learnedInScope = filtered.filter(w => learnedIds.has(w.id)).length;
     const totalInScope = filtered.length;
@@ -96,7 +116,6 @@ function renderCard() {
         progressText.textContent = `Урок: ${currentIndex + 1} из ${queue.length}`;
 
         if (!isReverse) {
-            // Режим: Арабский -> Русский
             frontMainText.textContent = current.ar;
             frontMainText.dir = 'rtl';
             frontMainText.className = 'arabic-word';
@@ -111,7 +130,6 @@ function renderCard() {
             backMainText.dir = 'ltr';
             backMainText.className = 'translation';
         } else {
-            // Режим: Русский -> Арабский
             frontMainText.textContent = current.ru;
             frontMainText.dir = 'ltr';
             frontMainText.className = 'russian-front-word';
@@ -137,6 +155,25 @@ function speakCurrentWord() {
     utterance.rate = 0.85;
     speechSynthesis.speak(utterance);
 }
+
+levelTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+        const targetLvl = Number(tab.dataset.level);
+        const hasWords = allWords.some(w => (w.level || 1) === targetLvl);
+        if (!hasWords) {
+            const msg = 'Слова для этого уровня скоро появятся!';
+            if (tg.showAlert) tg.showAlert(msg);
+            else alert(msg);
+            return;
+        }
+        selectedLevel = targetLvl;
+        updateLevelTabsState();
+        populateCategories();
+        buildQueue();
+        updateStats();
+        renderCard();
+    });
+});
 
 card.addEventListener('click', (e) => {
     if (e.target === speakBtnFront || e.target === speakBtnBack) return;

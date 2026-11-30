@@ -28,11 +28,11 @@ body {
 .container {
     width: 100%;
     max-width: 480px;
-    padding: 12px 16px 16px;
+    padding: 10px 14px 14px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
 }
 
 .header {
@@ -40,6 +40,52 @@ body {
     flex-direction: column;
     gap: 8px;
     flex-shrink: 0;
+}
+
+.levels-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    width: 100%;
+}
+
+.level-tab {
+    background-color: var(--card-bg);
+    color: var(--text-color);
+    border: 1px solid rgba(142, 142, 147, 0.25);
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.level-tab.active {
+    background-color: var(--btn-color);
+    color: var(--btn-text);
+    border-color: var(--btn-color);
+}
+
+.level-tab.locked {
+    opacity: 0.55;
+}
+
+.lvl-ru {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.lvl-ar {
+    font-family: 'Noto Naskh Arabic', serif;
+    font-size: 13px;
+    line-height: 1.25;
+    font-weight: 500;
 }
 
 .top-bar {
@@ -56,11 +102,11 @@ body {
     color: var(--text-color);
     border: 1px solid rgba(142, 142, 147, 0.25);
     border-radius: 12px;
-    padding: 10px 10px;
+    padding: 8px 10px;
     font-size: 13px;
     font-weight: 600;
     outline: none;
-    height: 40px;
+    height: 38px;
 }
 
 .mode-btn {
@@ -70,7 +116,7 @@ body {
     border: 1px solid rgba(142, 142, 147, 0.25);
     border-radius: 12px;
     padding: 0 10px;
-    height: 40px;
+    height: 38px;
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
@@ -89,9 +135,9 @@ body {
     color: var(--hint-color);
     border: 1px solid rgba(142, 142, 147, 0.25);
     border-radius: 12px;
-    width: 40px;
-    height: 40px;
-    font-size: 18px;
+    width: 38px;
+    height: 38px;
+    font-size: 17px;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -102,7 +148,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 13px;
+    font-size: 12.5px;
     color: var(--hint-color);
     font-weight: 600;
 }
@@ -148,7 +194,7 @@ body {
     backface-visibility: hidden;
     background-color: var(--card-bg);
     border-radius: 20px;
-    padding: 16px 20px;
+    padding: 14px 18px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -177,7 +223,7 @@ body {
     align-items: center;
     justify-content: center;
     width: 100%;
-    gap: 14px;
+    gap: 12px;
     margin: auto 0;
 }
 
@@ -191,7 +237,7 @@ body {
 
 .russian-front-word {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    font-size: clamp(24px, 7vw, 32px);
+    font-size: clamp(23px, 7vw, 31px);
     line-height: 1.35;
     font-weight: 700;
     word-break: break-word;
@@ -206,7 +252,7 @@ body {
 
 .russian-back-small {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    font-size: 17px;
+    font-size: 16px;
     line-height: 1.3;
     color: var(--hint-color);
     font-weight: 500;
@@ -235,7 +281,7 @@ body {
     background-color: var(--btn-color);
     color: var(--btn-text);
     border: none;
-    padding: 11px 22px;
+    padding: 10px 20px;
     border-radius: 12px;
     font-size: 15px;
     font-weight: 600;
@@ -244,9 +290,9 @@ body {
 }
 
 .audio-btn-small {
-    padding: 9px 18px;
+    padding: 8px 16px;
     font-size: 14px;
-    margin-top: 4px;
+    margin-top: 2px;
 }
 
 .hidden {
@@ -269,7 +315,7 @@ body {
 
 .btn {
     border: none;
-    padding: 14px 6px;
+    padding: 13px 6px;
     border-radius: 12px;
     font-size: 14px;
     font-weight: 600;
