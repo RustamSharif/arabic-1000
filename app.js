@@ -15,6 +15,7 @@ const arabicTextBack = document.getElementById('arabic-text-back');
 const transcriptionText = document.getElementById('transcription-text');
 const translationText = document.getElementById('translation-text');
 const cardCatTag = document.getElementById('card-cat-tag');
+const cardCatTagBack = document.getElementById('card-cat-tag-back');
 const progressText = document.getElementById('progress-text');
 const learnedStats = document.getElementById('learned-stats');
 const progressFill = document.getElementById('progress-fill');
@@ -37,11 +38,13 @@ async function initApp() {
 }
 
 function populateCategories() {
+    categorySelect.innerHTML = '<option value="all">Все темы (' + allWords.length + ')</option>';
     const categories = [...new Set(allWords.map(w => w.cat))];
     categories.forEach(cat => {
+        const count = allWords.filter(w => w.cat === cat).length;
         const option = document.createElement('option');
         option.value = cat;
-        option.textContent = cat;
+        option.textContent = `${cat} (${count})`;
         categorySelect.appendChild(option);
     });
 }
@@ -85,7 +88,8 @@ function renderCard() {
         transcriptionText.textContent = `[${current.tr}]`;
         translationText.textContent = current.ru;
         cardCatTag.textContent = current.cat;
-        progressText.textContent = `Карточка ${currentIndex + 1} из ${queue.length}`;
+        cardCatTagBack.textContent = current.cat;
+        progressText.textContent = `${currentIndex + 1} / ${queue.length}`;
     }, 150);
 }
 
