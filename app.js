@@ -578,7 +578,6 @@ function renderChipsUI() {
             chipObj.used = true;
             selectedChips.push(chipObj);
             renderChipsUI();
-            speakArabic(chipObj.text);
         });
         builderBank.appendChild(btn);
     });
