@@ -11,22 +11,34 @@
 <body>
     <div class="container">
         <header class="header">
-            <span id="category-badge">Базовые фразы</span>
-            <span id="progress-text">1 / 10</span>
+            <div class="top-bar">
+                <select id="category-select" class="category-select" aria-label="Выбор темы">
+                    <option value="all">Все темы</option>
+                </select>
+                <button id="reset-btn" class="reset-btn" type="button" title="Сбросить прогресс">↺</button>
+            </div>
+            <div class="stats-bar">
+                <span id="learned-stats">Выучено: 0 / 50</span>
+                <span id="progress-text">1 / 50</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
         </header>
 
         <main class="card-container" id="card">
             <div class="card-inner" id="card-inner">
                 <div class="card-face card-front">
-                    <div class="arabic-word" id="arabic-text" dir="rtl">السَّلَامُ عَلَيْكُمْ</div>
+                    <span class="card-cat-tag" id="card-cat-tag">Тема</span>
+                    <div class="arabic-word" id="arabic-text" dir="rtl">...</div>
                     <button class="audio-btn" id="speak-btn" type="button">🔊 Произнести</button>
                     <p class="hint">Нажмите на карточку, чтобы увидеть перевод</p>
                 </div>
 
                 <div class="card-face card-back">
-                    <div class="arabic-word-small" id="arabic-text-back" dir="rtl">السَّلَامُ عَلَيْكُمْ</div>
-                    <div class="transcription" id="transcription-text">[Ас-саляму алейкум]</div>
-                    <div class="translation" id="translation-text">Мир вам (Здравствуйте)</div>
+                    <div class="arabic-word-small" id="arabic-text-back" dir="rtl">...</div>
+                    <div class="transcription" id="transcription-text">[...]</div>
+                    <div class="translation" id="translation-text">Загрузка...</div>
                 </div>
             </div>
         </main>
