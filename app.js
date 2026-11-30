@@ -3,6 +3,7 @@ tg.expand();
 
 const STORAGE_KEY = 'arabic_1000_learned_ids';
 const SESSION_SIZE = 20;
+const DICT_FILES = ['words.json', 'level3.json', 'level4.json'];
 
 let allWords = [];
 let learnedIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
@@ -30,19 +31,35 @@ const speakBtnFront = document.getElementById('speak-btn-front');
 const speakBtnBack = document.getElementById('speak-btn-back');
 const levelTabs = document.querySelectorAll('.level-tab');
 
-async function initApp() {
+async function fetchJsonSafe(file) {
     try {
-        const response = await fetch('words.json?v=' + Date.now());
-        allWords = await response.json();
-        updateLevelTabsState();
-        populateCategories();
-        buildQueue();
-        updateStats();
-        renderCard();
-    } catch (error) {
-        backMainText.textContent = 'Ошибка загрузки словаря';
-        console.error(error);
+        const res = await fetch(`${file}?v=${Date.now()}`);
+        if (!res.ok) return [];
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
+    } catch {
+        return [];
     }
+}
+
+async function initApp() {
+    const chunks = await Promise.all(DICT_FILES.map(fetchJsonSafe));
+    const merged = chunks.flat();
+
+    if (merged.length === 0) {
+        backMainText.textContent = 'Ошибка загрузки словаря';
+        return;
+    }
+
+    const byId = new Map();
+    merged.forEach(item => byId.set(item.id, item));
+    allWords = Array.from(byId.values()).sort((a, b) => a.id - b.id);
+
+    updateLevelTabsState();
+    populateCategories();
+    buildQueue();
+    updateStats();
+    renderCard();
 }
 
 function getLevelWords() {
