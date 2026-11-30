@@ -5,79 +5,138 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Арабский минимум</title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=8">
+    <link rel="stylesheet" href="style.css?v=9">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
     <div class="container">
-        <header class="header">
-            <div class="levels-bar" id="levels-bar">
-                <button class="level-tab active" data-level="1" type="button">
-                    <span class="lvl-ru">Старт</span>
-                    <span class="lvl-ar" dir="rtl">البِدَايَة</span>
-                </button>
-                <button class="level-tab" data-level="2" type="button">
-                    <span class="lvl-ru">База</span>
-                    <span class="lvl-ar" dir="rtl">الأَسَاس</span>
-                </button>
-                <button class="level-tab" data-level="3" type="button">
-                    <span class="lvl-ru">Уверенный</span>
-                    <span class="lvl-ar" dir="rtl">التَّقَدُّم</span>
-                </button>
-                <button class="level-tab" data-level="4" type="button">
-                    <span class="lvl-ru">Свободный</span>
-                    <span class="lvl-ar" dir="rtl">الطَّلَاقَة</span>
-                </button>
-            </div>
-
-            <div class="top-bar">
-                <select id="category-select" class="category-select" aria-label="Выбор темы">
-                    <option value="all">Все темы уровня</option>
-                </select>
-                <button id="mode-btn" class="mode-btn" type="button" title="Сменить направление перевода">АР → РУ</button>
-                <button id="reset-btn" class="reset-btn" type="button" title="Сбросить прогресс">↺</button>
-            </div>
-
-            <div class="stats-bar">
-                <span id="learned-stats">Выучено: 0 / 250 (0%)</span>
-                <span id="progress-text">Урок: 1 из 20</span>
-            </div>
-            <div class="progress-track">
-                <div class="progress-fill" id="progress-fill"></div>
-            </div>
-        </header>
-
-        <main class="card-container" id="card">
-            <div class="card-inner" id="card-inner">
-                <div class="card-face card-front">
-                    <span class="card-cat-tag" id="card-cat-tag">Загрузка...</span>
-                    <div class="card-center">
-                        <div class="arabic-word" id="front-main-text" dir="rtl">...</div>
-                        <button class="audio-btn" id="speak-btn-front" type="button">🔊 Произнести</button>
-                    </div>
-                    <p class="hint" id="front-hint">Нажмите на карточку, чтобы увидеть перевод</p>
+        <!-- ЭКРАН 1: КАРТОЧКИ -->
+        <div id="cards-view" class="view-section">
+            <header class="header">
+                <div class="levels-bar" id="levels-bar">
+                    <button class="level-tab active" data-level="1" type="button">
+                        <span class="lvl-ru">Старт</span>
+                        <span class="lvl-ar" dir="rtl">البِدَايَة</span>
+                    </button>
+                    <button class="level-tab" data-level="2" type="button">
+                        <span class="lvl-ru">База</span>
+                        <span class="lvl-ar" dir="rtl">الأَسَاس</span>
+                    </button>
+                    <button class="level-tab" data-level="3" type="button">
+                        <span class="lvl-ru">Уверенный</span>
+                        <span class="lvl-ar" dir="rtl">التَّقَدُّم</span>
+                    </button>
+                    <button class="level-tab" data-level="4" type="button">
+                        <span class="lvl-ru">Свободный</span>
+                        <span class="lvl-ar" dir="rtl">الطَّلَاقَة</span>
+                    </button>
                 </div>
 
-                <div class="card-face card-back">
-                    <span class="card-cat-tag" id="card-cat-tag-back">Перевод</span>
-                    <div class="card-center">
-                        <div class="arabic-word-small" id="back-top-text" dir="rtl">...</div>
-                        <div class="transcription" id="transcription-text">[...]</div>
-                        <div class="translation" id="back-main-text">Загрузка...</div>
-                        <button class="audio-btn audio-btn-small" id="speak-btn-back" type="button">🔊 Произнести</button>
-                    </div>
-                    <p class="hint">Нажмите, чтобы вернуть карточку</p>
+                <div class="top-bar">
+                    <select id="category-select" class="category-select" aria-label="Выбор темы">
+                        <option value="all">Все темы уровня</option>
+                    </select>
+                    <button id="mode-btn" class="mode-btn" type="button" title="Сменить направление перевода">АР → РУ</button>
+                    <button id="reset-btn" class="reset-btn" type="button" title="Сбросить прогресс">↺</button>
                 </div>
-            </div>
-        </main>
 
-        <footer class="controls">
-            <button class="btn btn-hard" data-level="hard">Не знаю</button>
-            <button class="btn btn-medium" data-level="medium">Сомневаюсь</button>
-            <button class="btn btn-easy" data-level="easy">Знаю</button>
-        </footer>
+                <div class="stats-bar">
+                    <span id="learned-stats">Выучено: 0 / 250 (0%)</span>
+                    <span id="progress-text">Урок: 1 из 20</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+            </header>
+
+            <main class="card-container" id="card">
+                <div class="card-inner" id="card-inner">
+                    <div class="card-face card-front">
+                        <span class="card-cat-tag" id="card-cat-tag">Загрузка...</span>
+                        <div class="card-center">
+                            <div class="arabic-word" id="front-main-text" dir="rtl">...</div>
+                            <button class="audio-btn" id="speak-btn-front" type="button">🔊 Произнести</button>
+                        </div>
+                        <p class="hint" id="front-hint">Нажмите на карточку, чтобы увидеть перевод</p>
+                    </div>
+
+                    <div class="card-face card-back">
+                        <span class="card-cat-tag" id="card-cat-tag-back">Перевод</span>
+                        <div class="card-center">
+                            <div class="arabic-word-small" id="back-top-text" dir="rtl">...</div>
+                            <div class="transcription" id="transcription-text">[...]</div>
+                            <div class="translation" id="back-main-text">Загрузка...</div>
+                            <button class="audio-btn audio-btn-small" id="speak-btn-back" type="button">🔊 Произнести</button>
+                        </div>
+                        <p class="hint">Нажмите, чтобы вернуть карточку</p>
+                    </div>
+                </div>
+            </main>
+
+            <footer class="controls">
+                <button class="btn btn-hard" data-level="hard" type="button">Не знаю</button>
+                <button class="btn btn-medium" data-level="medium" type="button">Сомневаюсь</button>
+                <button class="btn btn-easy" data-level="easy" type="button">Знаю</button>
+            </footer>
+        </div>
+
+        <!-- ЭКРАН 2: КОНСТРУКТОР ФРАЗ -->
+        <div id="builder-view" class="view-section hidden">
+            <header class="header">
+                <div class="top-bar">
+                    <select id="builder-cat-select" class="category-select" aria-label="Тема фраз">
+                        <option value="all">Все темы фраз</option>
+                    </select>
+                    <button id="builder-reset-btn" class="reset-btn" type="button" title="Сбросить прогресс фраз">↺</button>
+                </div>
+                <div class="stats-bar">
+                    <span id="builder-stats">Собрано: 0 / 60</span>
+                    <span id="builder-progress">Фраза: 1 / 60</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="builder-progress-fill"></div>
+                </div>
+            </header>
+
+            <main class="builder-main">
+                <div class="builder-task-box">
+                    <span class="card-cat-tag" id="builder-cat-tag">Разговорные фразы</span>
+                    <div class="builder-ru-text" id="builder-ru-text">Загрузка фраз...</div>
+                </div>
+
+                <div class="builder-answer-zone" id="builder-answer-zone" dir="rtl">
+                    <span class="builder-placeholder" id="builder-placeholder" dir="ltr">Нажимайте на слова ниже, чтобы собрать фразу справа налево</span>
+                </div>
+
+                <div class="builder-feedback hidden" id="builder-feedback">
+                    <div class="feedback-status" id="feedback-status"></div>
+                    <div class="feedback-ar" id="feedback-ar" dir="rtl"></div>
+                    <div class="feedback-tr" id="feedback-tr"></div>
+                    <button class="audio-btn audio-btn-small" id="builder-speak-btn" type="button">🔊 Прослушать фразу</button>
+                </div>
+
+                <div class="builder-bank" id="builder-bank" dir="rtl"></div>
+            </main>
+
+            <footer class="builder-controls">
+                <button class="btn btn-secondary" id="builder-clear-btn" type="button">Очистить</button>
+                <button class="btn btn-primary" id="builder-check-btn" type="button">Проверить</button>
+            </footer>
+        </div>
+
+        <!-- НИЖНЯЯ НАВИГАЦИЯ -->
+        <nav class="bottom-nav">
+            <button class="nav-tab active" data-target="cards-view" type="button">
+                <span class="nav-icon">🗂</span>
+                <span class="nav-label">Карточки</span>
+            </button>
+            <button class="nav-tab" data-target="builder-view" type="button">
+                <span class="nav-icon">🧩</span>
+                <span class="nav-label">Конструктор фраз</span>
+            </button>
+        </nav>
     </div>
 
-    <script src="app.js?v=8"></script>
+    <script src="app.js?v=9"></script>
 </body>
 </html>
