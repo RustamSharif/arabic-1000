@@ -1,0 +1,148 @@
+:root {
+    --bg-color: var(--tg-theme-bg-color, #f4f4f9);
+    --card-bg: var(--tg-theme-secondary-bg-color, #ffffff);
+    --text-color: var(--tg-theme-text-color, #1c1c1e);
+    --hint-color: var(--tg-theme-hint-color, #8e8e93);
+    --btn-color: var(--tg-theme-button-color, #2481cc);
+    --btn-text: var(--tg-theme-button-text-color, #ffffff);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.container {
+    width: 100%;
+    max-width: 480px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    color: var(--hint-color);
+    font-weight: 600;
+}
+
+.card-container {
+    flex: 1;
+    margin: 20px 0;
+    perspective: 1000px;
+    cursor: pointer;
+}
+
+.card-inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transition: transform 0.5s;
+    transform-style: preserve-3d;
+}
+
+.card-container.flipped .card-inner {
+    transform: rotateY(180deg);
+}
+
+.card-face {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    background-color: var(--card-bg);
+    border-radius: 20px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.card-back {
+    transform: rotateY(180deg);
+}
+
+.arabic-word {
+    font-family: 'Noto Naskh Arabic', serif;
+    font-size: 46px;
+    line-height: 1.6;
+    margin-bottom: 24px;
+    font-weight: 700;
+}
+
+.arabic-word-small {
+    font-family: 'Noto Naskh Arabic', serif;
+    font-size: 32px;
+    color: var(--hint-color);
+    margin-bottom: 12px;
+}
+
+.transcription {
+    font-size: 18px;
+    color: var(--btn-color);
+    margin-bottom: 16px;
+    font-weight: 500;
+}
+
+.translation {
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.audio-btn {
+    background-color: var(--btn-color);
+    color: var(--btn-text);
+    border: none;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 20px;
+}
+
+.hint {
+    font-size: 13px;
+    color: var(--hint-color);
+    position: absolute;
+    bottom: 20px;
+}
+
+.controls {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.btn {
+    border: none;
+    padding: 14px 8px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+}
+
+.btn-hard { background-color: #ff3b30; }
+.btn-medium { background-color: #ff9500; }
+.btn-easy { background-color: #34c759; }

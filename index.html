@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Арабский минимум</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <span id="category-badge">Базовые фразы</span>
+            <span id="progress-text">1 / 10</span>
+        </header>
+
+        <main class="card-container" id="card">
+            <div class="card-inner" id="card-inner">
+                <div class="card-face card-front">
+                    <div class="arabic-word" id="arabic-text" dir="rtl">السَّلَامُ عَلَيْكُمْ</div>
+                    <button class="audio-btn" id="speak-btn" type="button">🔊 Произнести</button>
+                    <p class="hint">Нажмите на карточку, чтобы увидеть перевод</p>
+                </div>
+
+                <div class="card-face card-back">
+                    <div class="arabic-word-small" id="arabic-text-back" dir="rtl">السَّلَامُ عَلَيْكُمْ</div>
+                    <div class="transcription" id="transcription-text">[Ас-саляму алейкум]</div>
+                    <div class="translation" id="translation-text">Мир вам (Здравствуйте)</div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="controls">
+            <button class="btn btn-hard" data-level="hard">Не знаю</button>
+            <button class="btn btn-medium" data-level="medium">Сомневаюсь</button>
+            <button class="btn btn-easy" data-level="easy">Знаю</button>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
