@@ -654,7 +654,7 @@ builderSpeakBtn.addEventListener('click', () => {
 if (builderSpeakSlowBtn) {
     builderSpeakSlowBtn.addEventListener('click', () => {
         const item = builderQueue[builderIndex];
-        if (item) speakArabic(item.words.join(' '), `s_${item.id}`, 0.5);
+        if (item) speakArabic(item.words.join(' '), `s_${item.id}`, 0.75);
     });
 }
 
