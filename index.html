@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Арабский минимум</title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=9">
+    <link rel="stylesheet" href="style.css?v=10">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -36,8 +36,9 @@
                     <select id="category-select" class="category-select" aria-label="Выбор темы">
                         <option value="all">Все темы уровня</option>
                     </select>
+                    <button id="shuffle-btn" class="icon-btn" type="button" title="Перемешать карточки">🔀</button>
                     <button id="mode-btn" class="mode-btn" type="button" title="Сменить направление перевода">АР → РУ</button>
-                    <button id="reset-btn" class="reset-btn" type="button" title="Сбросить прогресс">↺</button>
+                    <button id="reset-btn" class="icon-btn" type="button" title="Сбросить прогресс">↺</button>
                 </div>
 
                 <div class="stats-bar">
@@ -87,11 +88,11 @@
                     <select id="builder-cat-select" class="category-select" aria-label="Тема фраз">
                         <option value="all">Все темы фраз</option>
                     </select>
-                    <button id="builder-reset-btn" class="reset-btn" type="button" title="Сбросить прогресс фраз">↺</button>
+                    <button id="builder-reset-btn" class="icon-btn" type="button" title="Сбросить прогресс фраз">↺</button>
                 </div>
                 <div class="stats-bar">
-                    <span id="builder-stats">Собрано: 0 / 60</span>
-                    <span id="builder-progress">Фраза: 1 / 60</span>
+                    <span id="builder-stats">Собрано: 0 / 150</span>
+                    <span id="builder-progress">Фраза: 1 / 150</span>
                 </div>
                 <div class="progress-track">
                     <div class="progress-fill" id="builder-progress-fill"></div>
@@ -124,6 +125,50 @@
             </footer>
         </div>
 
+        <!-- ЭКРАН 3: ТРУДНЫЕ СЛОВА И ОБЩАЯ СТАТИСТИКА -->
+        <div id="stats-view" class="view-section hidden">
+            <header class="header">
+                <div class="stats-header-title">
+                    <h2>Ваш прогресс и трудные слова</h2>
+                </div>
+            </header>
+
+            <main class="stats-main">
+                <!-- Общие карточки статистики -->
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <div class="summary-value" id="total-words-stat">0 / 1000</div>
+                        <div class="summary-label">Выучено слов</div>
+                        <div class="progress-track mini-track">
+                            <div class="progress-fill" id="total-words-fill"></div>
+                        </div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-value" id="total-sentences-stat">0 / 150</div>
+                        <div class="summary-label">Собрано фраз</div>
+                        <div class="progress-track mini-track">
+                            <div class="progress-fill" id="total-sentences-fill"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Прогресс по уровням -->
+                <div class="levels-summary-box" id="levels-summary-box"></div>
+
+                <!-- Раздел трудных слов -->
+                <div class="hard-words-section">
+                    <div class="hard-words-header">
+                        <h3>Трудные слова (<span id="hard-words-count">0</span>)</h3>
+                        <button id="practice-hard-btn" class="practice-hard-btn" type="button">Учить их →</button>
+                    </div>
+                    <p class="hard-words-desc">Сюда попадают карточки, где вы нажали «Не знаю». Нажмите «Знаю» в карточке, чтобы убрать слово из списка.</p>
+                    <div class="hard-words-list" id="hard-words-list">
+                        <div class="empty-hard-msg">Пока нет трудных слов — отличная работа!</div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
         <!-- НИЖНЯЯ НАВИГАЦИЯ -->
         <nav class="bottom-nav">
             <button class="nav-tab active" data-target="cards-view" type="button">
@@ -132,11 +177,16 @@
             </button>
             <button class="nav-tab" data-target="builder-view" type="button">
                 <span class="nav-icon">🧩</span>
-                <span class="nav-label">Конструктор фраз</span>
+                <span class="nav-label">Конструктор</span>
+            </button>
+            <button class="nav-tab" data-target="stats-view" type="button">
+                <span class="nav-icon">📊</span>
+                <span class="nav-label">Прогресс</span>
+                <span class="nav-badge hidden" id="hard-nav-badge">0</span>
             </button>
         </nav>
     </div>
 
-    <script src="app.js?v=9"></script>
+    <script src="app.js?v=10"></script>
 </body>
 </html>

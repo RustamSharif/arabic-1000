@@ -110,25 +110,25 @@ body {
     color: var(--text-color);
     border: 1px solid rgba(142, 142, 147, 0.3);
     border-radius: 10px;
-    padding: 8px 10px;
+    padding: 8px 8px;
     font-size: 13px;
     font-weight: 600;
     outline: none;
 }
 
-.mode-btn, .reset-btn {
+.mode-btn, .icon-btn {
     background-color: var(--card-bg);
     color: var(--text-color);
     border: 1px solid rgba(142, 142, 147, 0.3);
     border-radius: 10px;
-    padding: 8px 10px;
+    padding: 8px 9px;
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
 }
 
-.mode-btn.active {
+.mode-btn.active, .icon-btn.active {
     background-color: var(--btn-color);
     color: var(--btn-text);
     border-color: var(--btn-color);
@@ -436,17 +436,187 @@ body {
     gap: 8px;
 }
 
-/* Нижняя панель навигации */
-.bottom-nav {
+/* ЭКРАН ПРОГРЕССА И ТРУДНЫХ СЛОВ */
+.stats-header-title h2 {
+    font-size: 17px;
+    font-weight: 700;
+    text-align: center;
+    padding: 4px 0;
+}
+
+.stats-main {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 0;
+}
+
+.summary-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
+}
+
+.summary-card {
+    background-color: var(--card-bg);
+    border-radius: 14px;
+    padding: 12px;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.summary-value {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--btn-color);
+}
+
+.summary-label {
+    font-size: 12px;
+    color: var(--hint-color);
+    font-weight: 600;
+    margin: 4px 0 8px;
+}
+
+.mini-track {
+    height: 4px;
+}
+
+.levels-summary-box {
+    background-color: var(--card-bg);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.lvl-stat-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.lvl-stat-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.hard-words-section {
+    background-color: var(--card-bg);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 150px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.hard-words-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.hard-words-header h3 {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.practice-hard-btn {
+    background-color: #ff3b30;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.practice-hard-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.hard-words-desc {
+    font-size: 11px;
+    color: var(--hint-color);
+    line-height: 1.35;
+}
+
+.hard-words-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+}
+
+.hard-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    background-color: var(--bg-color);
+    border-radius: 10px;
+    gap: 8px;
+}
+
+.hard-item-ru {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.hard-item-tr {
+    font-size: 11px;
+    color: var(--hint-color);
+}
+
+.hard-item-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.hard-item-ar {
+    font-family: 'Noto Naskh Arabic', serif;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.mini-speak-btn {
+    background: none;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.empty-hard-msg {
+    text-align: center;
+    font-size: 13px;
+    color: var(--hint-color);
+    padding: 18px 0;
+}
+
+/* Нижняя панель навигации (3 вкладки) */
+.bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
     margin-top: 8px;
     padding-top: 6px;
     border-top: 1px solid rgba(142, 142, 147, 0.2);
 }
 
 .nav-tab {
+    position: relative;
     background-color: transparent;
     color: var(--hint-color);
     border: none;
@@ -474,4 +644,16 @@ body {
 .nav-label {
     font-size: 11px;
     font-weight: 700;
+}
+
+.nav-badge {
+    position: absolute;
+    top: 3px;
+    right: 22%;
+    background-color: #ff3b30;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 10px;
 }

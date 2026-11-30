@@ -2,6 +2,7 @@ const tg = window.Telegram.WebApp;
 tg.expand();
 
 const STORAGE_KEY = 'arabic_1000_learned_ids';
+const HARD_STORAGE_KEY = 'arabic_1000_hard_ids';
 const SENTENCES_STORAGE_KEY = 'arabic_1000_sentences_done';
 const SESSION_SIZE = 20;
 const DICT_FILES = ['words.json', 'level3.json', 'level4.json'];
@@ -9,11 +10,14 @@ const DICT_FILES = ['words.json', 'level3.json', 'level4.json'];
 // --- ПЕРЕМЕННЫЕ КАРТОЧЕК ---
 let allWords = [];
 let learnedIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+let hardIds = new Set(JSON.parse(localStorage.getItem(HARD_STORAGE_KEY) || '[]'));
 let queue = [];
 let currentIndex = 0;
 let selectedLevel = 1;
 let selectedCategory = 'all';
 let isReverse = false;
+let isShuffled = false;
+let isHardMode = false;
 
 const card = document.getElementById('card');
 const frontMainText = document.getElementById('front-main-text');
@@ -27,6 +31,7 @@ const progressText = document.getElementById('progress-text');
 const learnedStats = document.getElementById('learned-stats');
 const progressFill = document.getElementById('progress-fill');
 const categorySelect = document.getElementById('category-select');
+const shuffleBtn = document.getElementById('shuffle-btn');
 const modeBtn = document.getElementById('mode-btn');
 const resetBtn = document.getElementById('reset-btn');
 const speakBtnFront = document.getElementById('speak-btn-front');
@@ -61,6 +66,17 @@ const builderSpeakBtn = document.getElementById('builder-speak-btn');
 const builderClearBtn = document.getElementById('builder-clear-btn');
 const builderCheckBtn = document.getElementById('builder-check-btn');
 
+// --- ПЕРЕМЕННЫЕ ЭКРАНА СТАТИСТИКИ И ТРУДНЫХ СЛОВ ---
+const totalWordsStat = document.getElementById('total-words-stat');
+const totalWordsFill = document.getElementById('total-words-fill');
+const totalSentencesStat = document.getElementById('total-sentences-stat');
+const totalSentencesFill = document.getElementById('total-sentences-fill');
+const levelsSummaryBox = document.getElementById('levels-summary-box');
+const hardWordsCount = document.getElementById('hard-words-count');
+const hardNavBadge = document.getElementById('hard-nav-badge');
+const hardWordsList = document.getElementById('hard-words-list');
+const practiceHardBtn = document.getElementById('practice-hard-btn');
+
 // --- ОБЩИЕ ФУНКЦИИ ---
 function speakArabic(text) {
     if (!text) return;
@@ -69,6 +85,15 @@ function speakArabic(text) {
     utterance.lang = 'ar-SA';
     utterance.rate = 0.85;
     speechSynthesis.speak(utterance);
+}
+
+function shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
 }
 
 async function fetchJsonSafe(file) {
@@ -82,17 +107,20 @@ async function fetchJsonSafe(file) {
     }
 }
 
-// --- ПЕРЕКЛЮЧЕНИЕ НИЖНИХ ВКЛАДОК ---
-document.querySelectorAll('.nav-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-        const targetId = tab.dataset.target;
-        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-
-        document.querySelectorAll('.view-section').forEach(sec => {
-            sec.classList.toggle('hidden', sec.id !== targetId);
-        });
+function switchTab(targetId) {
+    document.querySelectorAll('.nav-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.target === targetId);
     });
+    document.querySelectorAll('.view-section').forEach(sec => {
+        sec.classList.toggle('hidden', sec.id !== targetId);
+    });
+    if (targetId === 'stats-view') {
+        renderStatsView();
+    }
+}
+
+document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => switchTab(tab.dataset.target));
 });
 
 // --- ЛОГИКА КАРТОЧЕК ---
@@ -114,10 +142,11 @@ async function initCards() {
     buildQueue();
     updateStats();
     renderCard();
+    updateHardBadge();
 }
 
-function getLevelWords() {
-    return allWords.filter(w => (w.level || 1) === selectedLevel);
+function getLevelWords(lvl = selectedLevel) {
+    return allWords.filter(w => (w.level || 1) === lvl);
 }
 
 function updateLevelTabsState() {
@@ -125,13 +154,19 @@ function updateLevelTabsState() {
         const lvl = Number(tab.dataset.level);
         const hasWords = allWords.some(w => (w.level || 1) === lvl);
         tab.classList.toggle('locked', !hasWords);
-        tab.classList.toggle('active', lvl === selectedLevel);
+        tab.classList.toggle('active', !isHardMode && lvl === selectedLevel);
     });
 }
 
 function populateCategories() {
     const levelWords = getLevelWords();
     categorySelect.innerHTML = `<option value="all">Все темы уровня (${levelWords.length})</option>`;
+    if (hardIds.size > 0) {
+        const hardOpt = document.createElement('option');
+        hardOpt.value = '__hard__';
+        hardOpt.textContent = `🔥 Трудные слова (${hardIds.size})`;
+        categorySelect.appendChild(hardOpt);
+    }
     const categories = [...new Set(levelWords.map(w => w.cat))];
     categories.forEach(cat => {
         const count = levelWords.filter(w => w.cat === cat).length;
@@ -140,28 +175,57 @@ function populateCategories() {
         option.textContent = `${cat} (${count})`;
         categorySelect.appendChild(option);
     });
-    selectedCategory = 'all';
+    selectedCategory = isHardMode ? '__hard__' : 'all';
+    categorySelect.value = selectedCategory;
 }
 
 function buildQueue() {
-    const levelWords = getLevelWords();
-    const filtered = selectedCategory === 'all'
-        ? levelWords
-        : levelWords.filter(w => w.cat === selectedCategory);
+    let sourcePool = [];
+    if (selectedCategory === '__hard__') {
+        isHardMode = true;
+        sourcePool = allWords.filter(w => hardIds.has(w.id));
+        if (sourcePool.length === 0) {
+            isHardMode = false;
+            selectedCategory = 'all';
+            populateCategories();
+            return buildQueue();
+        }
+    } else {
+        isHardMode = false;
+        const levelWords = getLevelWords();
+        const filtered = selectedCategory === 'all'
+            ? levelWords
+            : levelWords.filter(w => w.cat === selectedCategory);
+        const unlearned = filtered.filter(w => !learnedIds.has(w.id));
+        sourcePool = unlearned.length > 0 ? unlearned : filtered;
+    }
 
-    const unlearned = filtered.filter(w => !learnedIds.has(w.id));
-    const sourcePool = unlearned.length > 0 ? unlearned : filtered;
-
-    queue = sourcePool.slice(0, SESSION_SIZE);
+    updateLevelTabsState();
+    const orderedPool = isShuffled ? shuffleArray(sourcePool) : sourcePool;
+    queue = orderedPool.slice(0, SESSION_SIZE);
     currentIndex = 0;
 }
 
 function saveProgress() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([...learnedIds]));
+    localStorage.setItem(HARD_STORAGE_KEY, JSON.stringify([...hardIds]));
     updateStats();
+    updateHardBadge();
+}
+
+function updateHardBadge() {
+    const count = hardIds.size;
+    hardNavBadge.textContent = count;
+    hardNavBadge.classList.toggle('hidden', count === 0);
 }
 
 function updateStats() {
+    if (isHardMode) {
+        learnedStats.textContent = `Трудных слов: ${hardIds.size}`;
+        progressFill.style.width = hardIds.size === 0 ? '100%' : '0%';
+        return;
+    }
+
     const levelWords = getLevelWords();
     const filtered = selectedCategory === 'all'
         ? levelWords
@@ -181,8 +245,9 @@ function renderCard() {
     const current = queue[currentIndex];
 
     setTimeout(() => {
-        cardCatTag.textContent = current.cat;
-        cardCatTagBack.textContent = current.cat;
+        const tagPrefix = isHardMode ? '🔥 ' : '';
+        cardCatTag.textContent = tagPrefix + current.cat;
+        cardCatTagBack.textContent = tagPrefix + current.cat;
         transcriptionText.textContent = `[${current.tr}]`;
         progressText.textContent = `Урок: ${currentIndex + 1} из ${queue.length}`;
 
@@ -228,6 +293,7 @@ levelTabs.forEach(tab => {
             else alert(msg);
             return;
         }
+        isHardMode = false;
         selectedLevel = targetLvl;
         updateLevelTabsState();
         populateCategories();
@@ -245,6 +311,13 @@ card.addEventListener('click', (e) => {
 speakBtnFront.addEventListener('click', () => speakArabic(queue[currentIndex]?.ar));
 speakBtnBack.addEventListener('click', () => speakArabic(queue[currentIndex]?.ar));
 
+shuffleBtn.addEventListener('click', () => {
+    isShuffled = !isShuffled;
+    shuffleBtn.classList.toggle('active', isShuffled);
+    buildQueue();
+    renderCard();
+});
+
 modeBtn.addEventListener('click', () => {
     isReverse = !isReverse;
     modeBtn.textContent = isReverse ? 'РУ → АР' : 'АР → РУ';
@@ -260,19 +333,25 @@ categorySelect.addEventListener('change', (e) => {
 });
 
 resetBtn.addEventListener('click', () => {
-    const confirmText = 'Сбросить весь прогресс изученных слов?';
+    const confirmText = 'Сбросить весь прогресс изученных и трудных слов?';
     if (tg.showConfirm) {
         tg.showConfirm(confirmText, (confirmed) => {
             if (confirmed) {
                 learnedIds.clear();
+                hardIds.clear();
+                isHardMode = false;
                 saveProgress();
+                populateCategories();
                 buildQueue();
                 renderCard();
             }
         });
     } else if (confirm(confirmText)) {
         learnedIds.clear();
+        hardIds.clear();
+        isHardMode = false;
         saveProgress();
+        populateCategories();
         buildQueue();
         renderCard();
     }
@@ -285,9 +364,11 @@ document.querySelectorAll('#cards-view .btn').forEach(btn => {
 
         if (level === 'easy') {
             learnedIds.add(currentWord.id);
+            hardIds.delete(currentWord.id);
             saveProgress();
         } else if (level === 'hard') {
             learnedIds.delete(currentWord.id);
+            hardIds.add(currentWord.id);
             saveProgress();
             queue.splice(currentIndex + 3, 0, currentWord);
         } else if (level === 'medium') {
@@ -296,9 +377,16 @@ document.querySelectorAll('#cards-view .btn').forEach(btn => {
 
         currentIndex++;
         if (currentIndex >= queue.length) {
-            const msg = 'Урок завершен! Начинаем следующую порцию слов.';
-            if (tg.showAlert) tg.showAlert(msg);
+            if (isHardMode && hardIds.size === 0) {
+                if (tg.showAlert) tg.showAlert('Отлично! Все трудные слова проработаны.');
+                isHardMode = false;
+                populateCategories();
+            } else {
+                const msg = 'Урок завершен! Начинаем следующую порцию слов.';
+                if (tg.showAlert) tg.showAlert(msg);
+            }
             buildQueue();
+            updateStats();
         }
         renderCard();
     });
@@ -351,15 +439,6 @@ function updateBuilderStats() {
 
     builderStats.textContent = `Собрано: ${doneCount} / ${total}`;
     builderProgressFill.style.width = `${pct}%`;
-}
-
-function shuffleArray(arr) {
-    const copy = [...arr];
-    for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
 }
 
 function renderSentence() {
@@ -511,6 +590,87 @@ builderResetBtn.addEventListener('click', () => {
     }
 });
 
-// Запуск обоих модулей
+// --- ЛОГИКА ЭКРАНА СТАТИСТИКИ И ТРУДНЫХ СЛОВ ---
+function renderStatsView() {
+    const totalWords = allWords.length || 1000;
+    const learnedWordsCount = allWords.filter(w => learnedIds.has(w.id)).length;
+    const wordsPct = Math.round((learnedWordsCount / totalWords) * 100);
+
+    totalWordsStat.textContent = `${learnedWordsCount} / ${totalWords}`;
+    totalWordsFill.style.width = `${wordsPct}%`;
+
+    const totalSentences = allSentences.length || 150;
+    const doneSentencesCount = allSentences.filter(s => completedSentences.has(s.id)).length;
+    const sentPct = Math.round((doneSentencesCount / totalSentences) * 100);
+
+    totalSentencesStat.textContent = `${doneSentencesCount} / ${totalSentences}`;
+    totalSentencesFill.style.width = `${sentPct}%`;
+
+    const levelNames = [
+        { lvl: 1, name: 'Старт (البِدَايَة)' },
+        { lvl: 2, name: 'База (الأَسَاس)' },
+        { lvl: 3, name: 'Уверенный (التَّقَدُّم)' },
+        { lvl: 4, name: 'Свободный (الطَّلَاقَة)' }
+    ];
+
+    levelsSummaryBox.innerHTML = '';
+    levelNames.forEach(info => {
+        const lvlWords = getLevelWords(info.lvl);
+        const total = lvlWords.length;
+        const done = lvlWords.filter(w => learnedIds.has(w.id)).length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+        const row = document.createElement('div');
+        row.className = 'lvl-stat-row';
+        row.innerHTML = `
+            <div class="lvl-stat-top">
+                <span>${info.name}</span>
+                <span>${done} / ${total} (${pct}%)</span>
+            </div>
+            <div class="progress-track mini-track">
+                <div class="progress-fill" style="width: ${pct}%"></div>
+            </div>
+        `;
+        levelsSummaryBox.appendChild(row);
+    });
+
+    const hardList = allWords.filter(w => hardIds.has(w.id));
+    hardWordsCount.textContent = hardList.length;
+    practiceHardBtn.disabled = hardList.length === 0;
+
+    hardWordsList.innerHTML = '';
+    if (hardList.length === 0) {
+        hardWordsList.innerHTML = '<div class="empty-hard-msg">Пока нет трудных слов — отличная работа!</div>';
+    } else {
+        hardList.forEach(w => {
+            const item = document.createElement('div');
+            item.className = 'hard-item';
+            item.innerHTML = `
+                <div>
+                    <div class="hard-item-ru">${w.ru}</div>
+                    <div class="hard-item-tr">[${w.tr}]</div>
+                </div>
+                <div class="hard-item-right">
+                    <span class="hard-item-ar" dir="rtl">${w.ar}</span>
+                    <button type="button" class="mini-speak-btn" title="Озвучить">🔊</button>
+                </div>
+            `;
+            item.querySelector('.mini-speak-btn').addEventListener('click', () => speakArabic(w.ar));
+            hardWordsList.appendChild(item);
+        });
+    }
+}
+
+practiceHardBtn.addEventListener('click', () => {
+    if (hardIds.size === 0) return;
+    isHardMode = true;
+    populateCategories();
+    buildQueue();
+    updateStats();
+    renderCard();
+    switchTab('cards-view');
+});
+
+// Запуск
 initCards();
 initBuilder();
