@@ -1,5 +1,27 @@
-const tg = window.Telegram.WebApp;
-tg.expand();
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg && tg.expand) {
+    try { tg.expand(); } catch (e) {}
+}
+
+function safeAlert(msg) {
+    try {
+        if (tg && typeof tg.showAlert === 'function') {
+            tg.showAlert(msg);
+            return;
+        }
+    } catch (e) {}
+    alert(msg);
+}
+
+function safeConfirm(msg, callback) {
+    try {
+        if (tg && typeof tg.showConfirm === 'function') {
+            tg.showConfirm(msg, callback);
+            return;
+        }
+    } catch (e) {}
+    callback(confirm(msg));
+}
 
 const STORAGE_KEY = 'arabic_1000_learned_ids';
 const HARD_STORAGE_KEY = 'arabic_1000_hard_ids';
@@ -77,14 +99,39 @@ const hardNavBadge = document.getElementById('hard-nav-badge');
 const hardWordsList = document.getElementById('hard-words-list');
 const practiceHardBtn = document.getElementById('practice-hard-btn');
 
-// --- ОБЩИЕ ФУНКЦИИ ---
+// --- БЕЗОПАСНАЯ ОЗВУЧКА ДЛЯ ПК И ANDROID ---
+let currentAudio = null;
+
+function playFallbackTTS(text) {
+    try {
+        if (currentAudio) {
+            currentAudio.pause();
+            currentAudio = null;
+        }
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=${encodeURIComponent(text)}`;
+        currentAudio = new Audio(url);
+        currentAudio.play().catch(() => {});
+    } catch (e) {}
+}
+
 function speakArabic(text) {
     if (!text) return;
-    speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'ar-SA';
-    utterance.rate = 0.85;
-    speechSynthesis.speak(utterance);
+    try {
+        if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+            const isAndroid = /Android/i.test(navigator.userAgent);
+            const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+            if (!isAndroid || voices.some(v => v.lang && v.lang.toLowerCase().startsWith('ar'))) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'ar-SA';
+                utterance.rate = 0.85;
+                utterance.onerror = () => playFallbackTTS(text);
+                window.speechSynthesis.speak(utterance);
+                return;
+            }
+        }
+    } catch (e) {}
+    playFallbackTTS(text);
 }
 
 function shuffleArray(arr) {
@@ -288,9 +335,7 @@ levelTabs.forEach(tab => {
         const targetLvl = Number(tab.dataset.level);
         const hasWords = allWords.some(w => (w.level || 1) === targetLvl);
         if (!hasWords) {
-            const msg = 'Слова для этого уровня скоро появятся!';
-            if (tg.showAlert) tg.showAlert(msg);
-            else alert(msg);
+            safeAlert('Слова для этого уровня скоро появятся!');
             return;
         }
         isHardMode = false;
@@ -333,28 +378,17 @@ categorySelect.addEventListener('change', (e) => {
 });
 
 resetBtn.addEventListener('click', () => {
-    const confirmText = 'Сбросить весь прогресс изученных и трудных слов?';
-    if (tg.showConfirm) {
-        tg.showConfirm(confirmText, (confirmed) => {
-            if (confirmed) {
-                learnedIds.clear();
-                hardIds.clear();
-                isHardMode = false;
-                saveProgress();
-                populateCategories();
-                buildQueue();
-                renderCard();
-            }
-        });
-    } else if (confirm(confirmText)) {
-        learnedIds.clear();
-        hardIds.clear();
-        isHardMode = false;
-        saveProgress();
-        populateCategories();
-        buildQueue();
-        renderCard();
-    }
+    safeConfirm('Сбросить весь прогресс изученных и трудных слов?', (confirmed) => {
+        if (confirmed) {
+            learnedIds.clear();
+            hardIds.clear();
+            isHardMode = false;
+            saveProgress();
+            populateCategories();
+            buildQueue();
+            renderCard();
+        }
+    });
 });
 
 document.querySelectorAll('#cards-view .btn').forEach(btn => {
@@ -378,12 +412,11 @@ document.querySelectorAll('#cards-view .btn').forEach(btn => {
         currentIndex++;
         if (currentIndex >= queue.length) {
             if (isHardMode && hardIds.size === 0) {
-                if (tg.showAlert) tg.showAlert('Отлично! Все трудные слова проработаны.');
+                safeAlert('Отлично! Все трудные слова проработаны.');
                 isHardMode = false;
                 populateCategories();
             } else {
-                const msg = 'Урок завершен! Начинаем следующую порцию слов.';
-                if (tg.showAlert) tg.showAlert(msg);
+                safeAlert('Урок завершен! Начинаем следующую порцию слов.');
             }
             buildQueue();
             updateStats();
@@ -494,10 +527,10 @@ function renderChipsUI() {
         btn.textContent = chipObj.text;
         btn.addEventListener('click', () => {
             if (isSentenceChecked || chipObj.used) return;
-            speakArabic(chipObj.text);
             chipObj.used = true;
             selectedChips.push(chipObj);
             renderChipsUI();
+            speakArabic(chipObj.text);
         });
         builderBank.appendChild(btn);
     });
@@ -517,7 +550,7 @@ builderCheckBtn.addEventListener('click', () => {
     if (isSentenceChecked) {
         builderIndex++;
         if (builderIndex >= builderQueue.length) {
-            if (tg.showAlert) tg.showAlert('Отлично! Все фразы в этой теме пройдены.');
+            safeAlert('Отлично! Все фразы в этой теме пройдены.');
             buildBuilderQueue();
         }
         renderSentence();
@@ -525,7 +558,7 @@ builderCheckBtn.addEventListener('click', () => {
     }
 
     if (selectedChips.length === 0) {
-        if (tg.showAlert) tg.showAlert('Выберите хотя бы одно слово из списка ниже.');
+        safeAlert('Выберите хотя бы одно слово из списка ниже.');
         return;
     }
 
@@ -570,24 +603,15 @@ builderCatSelect.addEventListener('change', (e) => {
 });
 
 builderResetBtn.addEventListener('click', () => {
-    const msg = 'Сбросить прогресс собранных фраз?';
-    if (tg.showConfirm) {
-        tg.showConfirm(msg, (ok) => {
-            if (ok) {
-                completedSentences.clear();
-                localStorage.setItem(SENTENCES_STORAGE_KEY, '[]');
-                buildBuilderQueue();
-                updateBuilderStats();
-                renderSentence();
-            }
-        });
-    } else if (confirm(msg)) {
-        completedSentences.clear();
-        localStorage.setItem(SENTENCES_STORAGE_KEY, '[]');
-        buildBuilderQueue();
-        updateBuilderStats();
-        renderSentence();
-    }
+    safeConfirm('Сбросить прогресс собранных фраз?', (ok) => {
+        if (ok) {
+            completedSentences.clear();
+            localStorage.setItem(SENTENCES_STORAGE_KEY, '[]');
+            buildBuilderQueue();
+            updateBuilderStats();
+            renderSentence();
+        }
+    });
 });
 
 // --- ЛОГИКА ЭКРАНА СТАТИСТИКИ И ТРУДНЫХ СЛОВ ---
