@@ -90,6 +90,7 @@ const feedbackStatus = document.getElementById('feedback-status');
 const feedbackAr = document.getElementById('feedback-ar');
 const feedbackTr = document.getElementById('feedback-tr');
 const builderSpeakBtn = document.getElementById('builder-speak-btn');
+const builderSpeakSlowBtn = document.getElementById('builder-speak-slow-btn');
 const builderClearBtn = document.getElementById('builder-clear-btn');
 const builderCheckBtn = document.getElementById('builder-check-btn');
 
@@ -102,6 +103,7 @@ const levelsSummaryBox = document.getElementById('levels-summary-box');
 const hardWordsCount = document.getElementById('hard-words-count');
 const hardNavBadge = document.getElementById('hard-nav-badge');
 const hardWordsList = document.getElementById('hard-words-list');
+const clearHardBtn = document.getElementById('clear-hard-btn');
 const practiceHardBtn = document.getElementById('practice-hard-btn');
 
 // --- ОЗВУЧКА: ЛОКАЛЬНЫЕ MP3 (М/Ж) + РЕЗЕРВНЫЙ TTS ---
@@ -134,6 +136,7 @@ function stopCurrentAudio() {
     if (currentAudio) {
         currentAudio.pause();
         currentAudio.onerror = null;
+        currentAudio.onloadedmetadata = null;
         currentAudio = null;
     }
     try {
@@ -143,16 +146,19 @@ function stopCurrentAudio() {
     } catch (e) {}
 }
 
-function playFallbackTTS(text) {
+function playFallbackTTS(text, rate = 1.0) {
     try {
         stopCurrentAudio();
         const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=${encodeURIComponent(text)}`;
-        currentAudio = new Audio(url);
-        currentAudio.play().catch(() => {});
+        const audio = new Audio(url);
+        audio.playbackRate = rate;
+        audio.onloadedmetadata = () => { audio.playbackRate = rate; };
+        currentAudio = audio;
+        audio.play().catch(() => {});
     } catch (e) {}
 }
 
-function speakArabic(text, explicitKey = null) {
+function speakArabic(text, explicitKey = null, rate = 1.0) {
     if (!text) return;
     stopCurrentAudio();
 
@@ -160,14 +166,17 @@ function speakArabic(text, explicitKey = null) {
     if (audioKey) {
         try {
             const localUrl = `audio/${voiceGender}/${audioKey}.mp3`;
-            currentAudio = new Audio(localUrl);
-            currentAudio.onerror = () => playFallbackTTS(text);
-            currentAudio.play().catch(() => playFallbackTTS(text));
+            const audio = new Audio(localUrl);
+            audio.playbackRate = rate;
+            audio.onloadedmetadata = () => { audio.playbackRate = rate; };
+            audio.onerror = () => playFallbackTTS(text, rate);
+            currentAudio = audio;
+            audio.play().catch(() => playFallbackTTS(text, rate));
             return;
         } catch (e) {}
     }
 
-    playFallbackTTS(text);
+    playFallbackTTS(text, rate);
 }
 
 function shuffleArray(arr) {
@@ -634,13 +643,20 @@ builderCheckBtn.addEventListener('click', () => {
         builderCheckBtn.textContent = 'Дальше →';
     }
 
-    speakArabic(fullArabic, `s_${item.id}`);
+    speakArabic(fullArabic, `s_${item.id}`, 1.0);
 });
 
 builderSpeakBtn.addEventListener('click', () => {
     const item = builderQueue[builderIndex];
-    if (item) speakArabic(item.words.join(' '), `s_${item.id}`);
+    if (item) speakArabic(item.words.join(' '), `s_${item.id}`, 1.0);
 });
+
+if (builderSpeakSlowBtn) {
+    builderSpeakSlowBtn.addEventListener('click', () => {
+        const item = builderQueue[builderIndex];
+        if (item) speakArabic(item.words.join(' '), `s_${item.id}`, 0.5);
+    });
+}
 
 builderCatSelect.addEventListener('change', (e) => {
     builderSelectedCat = e.target.value;
@@ -708,6 +724,7 @@ function renderStatsView() {
     const hardList = allWords.filter(w => hardIds.has(w.id));
     hardWordsCount.textContent = hardList.length;
     practiceHardBtn.disabled = hardList.length === 0;
+    if (clearHardBtn) clearHardBtn.disabled = hardList.length === 0;
 
     hardWordsList.innerHTML = '';
     if (hardList.length === 0) {
@@ -730,6 +747,27 @@ function renderStatsView() {
             hardWordsList.appendChild(item);
         });
     }
+}
+
+if (clearHardBtn) {
+    clearHardBtn.addEventListener('click', () => {
+        if (hardIds.size === 0) return;
+        safeConfirm('Очистить весь список трудных слов? (Выученные слова сохранятся)', (confirmed) => {
+            if (confirmed) {
+                hardIds.clear();
+                if (isHardMode) {
+                    isHardMode = false;
+                    selectedCategory = 'all';
+                }
+                saveProgress();
+                populateCategories();
+                buildQueue();
+                updateStats();
+                renderCard();
+                renderStatsView();
+            }
+        });
+    });
 }
 
 practiceHardBtn.addEventListener('click', () => {
