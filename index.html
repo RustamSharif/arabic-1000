@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Арабский минимум</title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=5">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -15,11 +15,12 @@
                 <select id="category-select" class="category-select" aria-label="Выбор темы">
                     <option value="all">Все темы</option>
                 </select>
+                <button id="mode-btn" class="mode-btn" type="button" title="Сменить направление перевода">АР → РУ</button>
                 <button id="reset-btn" class="reset-btn" type="button" title="Сбросить прогресс">↺</button>
             </div>
             <div class="stats-bar">
-                <span id="learned-stats">Выучено: 0 / 150</span>
-                <span id="progress-text">1 / 150</span>
+                <span id="learned-stats">Выучено: 0 / 300 (0%)</span>
+                <span id="progress-text">Урок: 1 из 20</span>
             </div>
             <div class="progress-track">
                 <div class="progress-fill" id="progress-fill"></div>
@@ -31,18 +32,19 @@
                 <div class="card-face card-front">
                     <span class="card-cat-tag" id="card-cat-tag">Загрузка...</span>
                     <div class="card-center">
-                        <div class="arabic-word" id="arabic-text" dir="rtl">...</div>
-                        <button class="audio-btn" id="speak-btn" type="button">🔊 Произнести</button>
+                        <div class="arabic-word" id="front-main-text" dir="rtl">...</div>
+                        <button class="audio-btn" id="speak-btn-front" type="button">🔊 Произнести</button>
                     </div>
-                    <p class="hint">Нажмите на карточку, чтобы увидеть перевод</p>
+                    <p class="hint" id="front-hint">Нажмите на карточку, чтобы увидеть перевод</p>
                 </div>
 
                 <div class="card-face card-back">
                     <span class="card-cat-tag" id="card-cat-tag-back">Перевод</span>
                     <div class="card-center">
-                        <div class="arabic-word-small" id="arabic-text-back" dir="rtl">...</div>
+                        <div class="arabic-word-small" id="back-top-text" dir="rtl">...</div>
                         <div class="transcription" id="transcription-text">[...]</div>
-                        <div class="translation" id="translation-text">Загрузка...</div>
+                        <div class="translation" id="back-main-text">Загрузка...</div>
+                        <button class="audio-btn audio-btn-small" id="speak-btn-back" type="button">🔊 Произнести</button>
                     </div>
                     <p class="hint">Нажмите, чтобы вернуть карточку</p>
                 </div>
@@ -56,6 +58,6 @@
         </footer>
     </div>
 
-    <script src="app.js?v=3"></script>
+    <script src="app.js?v=5"></script>
 </body>
 </html>

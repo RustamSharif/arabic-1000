@@ -2,26 +2,31 @@ const tg = window.Telegram.WebApp;
 tg.expand();
 
 const STORAGE_KEY = 'arabic_1000_learned_ids';
+const SESSION_SIZE = 20;
 
 let allWords = [];
 let learnedIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
 let queue = [];
 let currentIndex = 0;
 let selectedCategory = 'all';
+let isReverse = false;
 
 const card = document.getElementById('card');
-const arabicText = document.getElementById('arabic-text');
-const arabicTextBack = document.getElementById('arabic-text-back');
+const frontMainText = document.getElementById('front-main-text');
+const backTopText = document.getElementById('back-top-text');
 const transcriptionText = document.getElementById('transcription-text');
-const translationText = document.getElementById('translation-text');
+const backMainText = document.getElementById('back-main-text');
+const frontHint = document.getElementById('front-hint');
 const cardCatTag = document.getElementById('card-cat-tag');
 const cardCatTagBack = document.getElementById('card-cat-tag-back');
 const progressText = document.getElementById('progress-text');
 const learnedStats = document.getElementById('learned-stats');
 const progressFill = document.getElementById('progress-fill');
 const categorySelect = document.getElementById('category-select');
+const modeBtn = document.getElementById('mode-btn');
 const resetBtn = document.getElementById('reset-btn');
-const speakBtn = document.getElementById('speak-btn');
+const speakBtnFront = document.getElementById('speak-btn-front');
+const speakBtnBack = document.getElementById('speak-btn-back');
 
 async function initApp() {
     try {
@@ -32,7 +37,7 @@ async function initApp() {
         updateStats();
         renderCard();
     } catch (error) {
-        translationText.textContent = 'Ошибка загрузки словаря';
+        backMainText.textContent = 'Ошибка загрузки словаря';
         console.error(error);
     }
 }
@@ -55,7 +60,9 @@ function buildQueue() {
         : allWords.filter(w => w.cat === selectedCategory);
 
     const unlearned = filtered.filter(w => !learnedIds.has(w.id));
-    queue = unlearned.length > 0 ? [...unlearned] : [...filtered];
+    const sourcePool = unlearned.length > 0 ? unlearned : filtered;
+
+    queue = sourcePool.slice(0, SESSION_SIZE);
     currentIndex = 0;
 }
 
@@ -83,28 +90,67 @@ function renderCard() {
     const current = queue[currentIndex];
 
     setTimeout(() => {
-        arabicText.textContent = current.ar;
-        arabicTextBack.textContent = current.ar;
-        transcriptionText.textContent = `[${current.tr}]`;
-        translationText.textContent = current.ru;
         cardCatTag.textContent = current.cat;
         cardCatTagBack.textContent = current.cat;
-        progressText.textContent = `${currentIndex + 1} / ${queue.length}`;
+        transcriptionText.textContent = `[${current.tr}]`;
+        progressText.textContent = `Урок: ${currentIndex + 1} из ${queue.length}`;
+
+        if (!isReverse) {
+            // Режим: Арабский -> Русский
+            frontMainText.textContent = current.ar;
+            frontMainText.dir = 'rtl';
+            frontMainText.className = 'arabic-word';
+            speakBtnFront.classList.remove('hidden');
+            frontHint.textContent = 'Нажмите на карточку, чтобы увидеть перевод';
+
+            backTopText.textContent = current.ar;
+            backTopText.dir = 'rtl';
+            backTopText.className = 'arabic-word-small';
+
+            backMainText.textContent = current.ru;
+            backMainText.dir = 'ltr';
+            backMainText.className = 'translation';
+        } else {
+            // Режим: Русский -> Арабский
+            frontMainText.textContent = current.ru;
+            frontMainText.dir = 'ltr';
+            frontMainText.className = 'russian-front-word';
+            speakBtnFront.classList.add('hidden');
+            frontHint.textContent = 'Вспомните по-арабски и нажмите на карточку';
+
+            backTopText.textContent = current.ru;
+            backTopText.dir = 'ltr';
+            backTopText.className = 'russian-back-small';
+
+            backMainText.textContent = current.ar;
+            backMainText.dir = 'rtl';
+            backMainText.className = 'arabic-back-main';
+        }
     }, 150);
 }
 
-card.addEventListener('click', (e) => {
-    if (e.target === speakBtn) return;
-    card.classList.toggle('flipped');
-});
-
-speakBtn.addEventListener('click', () => {
+function speakCurrentWord() {
     if (!queue[currentIndex]) return;
     speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(queue[currentIndex].ar);
     utterance.lang = 'ar-SA';
     utterance.rate = 0.85;
     speechSynthesis.speak(utterance);
+}
+
+card.addEventListener('click', (e) => {
+    if (e.target === speakBtnFront || e.target === speakBtnBack) return;
+    card.classList.toggle('flipped');
+});
+
+speakBtnFront.addEventListener('click', speakCurrentWord);
+speakBtnBack.addEventListener('click', speakCurrentWord);
+
+modeBtn.addEventListener('click', () => {
+    isReverse = !isReverse;
+    modeBtn.textContent = isReverse ? 'РУ → АР' : 'АР → РУ';
+    modeBtn.classList.toggle('active', isReverse);
+    renderCard();
 });
 
 categorySelect.addEventListener('change', (e) => {
@@ -151,7 +197,7 @@ document.querySelectorAll('.btn').forEach(btn => {
 
         currentIndex++;
         if (currentIndex >= queue.length) {
-            const msg = 'Вы прошли все карточки в этой теме! Начинаем повторение.';
+            const msg = 'Урок завершен! Начинаем следующую порцию слов.';
             if (tg.showAlert) {
                 tg.showAlert(msg);
             }
