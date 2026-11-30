@@ -1,3 +1,6 @@
+// Если хотите, чтобы при отправке открывался именно ваш бот в Telegram, вставьте ссылку в кавычки ниже (например: 'https://t.me/имя_вашего_бота'):
+const BOT_SHARE_LINK = 'https://t.me/MyArabic1000_bot';
+
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 if (tg && tg.expand) {
     try { tg.expand(); } catch (e) {}
@@ -105,6 +108,40 @@ const hardNavBadge = document.getElementById('hard-nav-badge');
 const hardWordsList = document.getElementById('hard-words-list');
 const clearHardBtn = document.getElementById('clear-hard-btn');
 const practiceHardBtn = document.getElementById('practice-hard-btn');
+const shareAppBtn = document.getElementById('share-app-btn');
+
+// --- КНОПКА ПОДЕЛИТЬСЯ ---
+if (shareAppBtn) {
+    shareAppBtn.addEventListener('click', () => {
+        const shareUrl = BOT_SHARE_LINK.trim() || (window.location.origin + window.location.pathname);
+        const shareText = 'Учу арабский язык в удобном тренажёре: 1000 слов с озвучкой и конструктор фраз!';
+        const tgShareLink = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
+
+        if (tg && typeof tg.openTelegramLink === 'function') {
+            try {
+                tg.openTelegramLink(tgShareLink);
+                return;
+            } catch (e) {}
+        }
+
+        if (navigator.share) {
+            navigator.share({
+                title: 'Арабский минимум',
+                text: shareText,
+                url: shareUrl
+            }).catch(() => {});
+            return;
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(`${shareText} ${shareUrl}`)
+                .then(() => safeAlert('Ссылка скопирована в буфер обмена!'))
+                .catch(() => safeAlert(`Ссылка на приложение: ${shareUrl}`));
+        } else {
+            safeAlert(`Ссылка на приложение: ${shareUrl}`);
+        }
+    });
+}
 
 // --- ОЗВУЧКА: ЛОКАЛЬНЫЕ MP3 (М/Ж) + РЕЗЕРВНЫЙ TTS ---
 let currentAudio = null;
