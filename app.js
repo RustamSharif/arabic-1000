@@ -26,13 +26,16 @@ function safeConfirm(msg, callback) {
 const STORAGE_KEY = 'arabic_1000_learned_ids';
 const HARD_STORAGE_KEY = 'arabic_1000_hard_ids';
 const SENTENCES_STORAGE_KEY = 'arabic_1000_sentences_done';
+const VOICE_STORAGE_KEY = 'arabic_1000_voice_gender';
 const SESSION_SIZE = 20;
 const DICT_FILES = ['words.json', 'level3.json', 'level4.json'];
 
 // --- ПЕРЕМЕННЫЕ КАРТОЧЕК ---
 let allWords = [];
+let wordAudioMap = new Map();
 let learnedIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
 let hardIds = new Set(JSON.parse(localStorage.getItem(HARD_STORAGE_KEY) || '[]'));
+let voiceGender = localStorage.getItem(VOICE_STORAGE_KEY) || 'm';
 let queue = [];
 let currentIndex = 0;
 let selectedLevel = 1;
@@ -54,6 +57,7 @@ const learnedStats = document.getElementById('learned-stats');
 const progressFill = document.getElementById('progress-fill');
 const categorySelect = document.getElementById('category-select');
 const shuffleBtn = document.getElementById('shuffle-btn');
+const voiceBtn = document.getElementById('voice-btn');
 const modeBtn = document.getElementById('mode-btn');
 const resetBtn = document.getElementById('reset-btn');
 const speakBtnFront = document.getElementById('speak-btn-front');
@@ -71,6 +75,7 @@ let bankChips = [];
 let isSentenceChecked = false;
 
 const builderCatSelect = document.getElementById('builder-cat-select');
+const builderVoiceBtn = document.getElementById('builder-voice-btn');
 const builderResetBtn = document.getElementById('builder-reset-btn');
 const builderStats = document.getElementById('builder-stats');
 const builderProgress = document.getElementById('builder-progress');
@@ -99,38 +104,69 @@ const hardNavBadge = document.getElementById('hard-nav-badge');
 const hardWordsList = document.getElementById('hard-words-list');
 const practiceHardBtn = document.getElementById('practice-hard-btn');
 
-// --- БЕЗОПАСНАЯ ОЗВУЧКА ДЛЯ ПК И ANDROID ---
+// --- ОЗВУЧКА: ЛОКАЛЬНЫЕ MP3 (М/Ж) + РЕЗЕРВНЫЙ TTS ---
 let currentAudio = null;
+
+function updateVoiceButtons() {
+    const icon = voiceGender === 'm' ? '👨' : '👩';
+    const label = voiceGender === 'm' ? 'Голос: мужской' : 'Голос: женский';
+    if (voiceBtn) {
+        voiceBtn.textContent = icon;
+        voiceBtn.title = label;
+    }
+    if (builderVoiceBtn) {
+        builderVoiceBtn.textContent = icon;
+        builderVoiceBtn.title = label;
+    }
+}
+
+function toggleVoice() {
+    voiceGender = voiceGender === 'm' ? 'f' : 'm';
+    localStorage.setItem(VOICE_STORAGE_KEY, voiceGender);
+    updateVoiceButtons();
+}
+
+if (voiceBtn) voiceBtn.addEventListener('click', toggleVoice);
+if (builderVoiceBtn) builderVoiceBtn.addEventListener('click', toggleVoice);
+updateVoiceButtons();
+
+function stopCurrentAudio() {
+    if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.onerror = null;
+        currentAudio = null;
+    }
+    try {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+    } catch (e) {}
+}
 
 function playFallbackTTS(text) {
     try {
-        if (currentAudio) {
-            currentAudio.pause();
-            currentAudio = null;
-        }
+        stopCurrentAudio();
         const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=${encodeURIComponent(text)}`;
         currentAudio = new Audio(url);
         currentAudio.play().catch(() => {});
     } catch (e) {}
 }
 
-function speakArabic(text) {
+function speakArabic(text, explicitKey = null) {
     if (!text) return;
-    try {
-        if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
-            const isAndroid = /Android/i.test(navigator.userAgent);
-            const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-            if (!isAndroid || voices.some(v => v.lang && v.lang.toLowerCase().startsWith('ar'))) {
-                window.speechSynthesis.cancel();
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = 'ar-SA';
-                utterance.rate = 0.85;
-                utterance.onerror = () => playFallbackTTS(text);
-                window.speechSynthesis.speak(utterance);
-                return;
-            }
-        }
-    } catch (e) {}
+    stopCurrentAudio();
+
+    const audioKey = explicitKey || wordAudioMap.get(text.trim()) || null;
+    if (audioKey) {
+        try {
+            const localUrl = `audio/${voiceGender}/${audioKey}.mp3`;
+            currentAudio = new Audio(localUrl);
+            currentAudio.onerror = () => playFallbackTTS(text);
+            currentAudio.play().catch(() => playFallbackTTS(text));
+            return;
+        } catch (e) {}
+    }
+
     playFallbackTTS(text);
 }
 
@@ -183,6 +219,11 @@ async function initCards() {
     const byId = new Map();
     merged.forEach(item => byId.set(item.id, item));
     allWords = Array.from(byId.values()).sort((a, b) => a.id - b.id);
+
+    wordAudioMap.clear();
+    allWords.forEach(w => {
+        if (w.ar) wordAudioMap.set(w.ar.trim(), `w_${w.id}`);
+    });
 
     updateLevelTabsState();
     populateCategories();
@@ -353,8 +394,15 @@ card.addEventListener('click', (e) => {
     card.classList.toggle('flipped');
 });
 
-speakBtnFront.addEventListener('click', () => speakArabic(queue[currentIndex]?.ar));
-speakBtnBack.addEventListener('click', () => speakArabic(queue[currentIndex]?.ar));
+speakBtnFront.addEventListener('click', () => {
+    const w = queue[currentIndex];
+    if (w) speakArabic(w.ar, `w_${w.id}`);
+});
+
+speakBtnBack.addEventListener('click', () => {
+    const w = queue[currentIndex];
+    if (w) speakArabic(w.ar, `w_${w.id}`);
+});
 
 shuffleBtn.addEventListener('click', () => {
     isShuffled = !isShuffled;
@@ -587,12 +635,12 @@ builderCheckBtn.addEventListener('click', () => {
         builderCheckBtn.textContent = 'Дальше →';
     }
 
-    speakArabic(fullArabic);
+    speakArabic(fullArabic, `s_${item.id}`);
 });
 
 builderSpeakBtn.addEventListener('click', () => {
     const item = builderQueue[builderIndex];
-    if (item) speakArabic(item.words.join(' '));
+    if (item) speakArabic(item.words.join(' '), `s_${item.id}`);
 });
 
 builderCatSelect.addEventListener('change', (e) => {
@@ -679,7 +727,7 @@ function renderStatsView() {
                     <button type="button" class="mini-speak-btn" title="Озвучить">🔊</button>
                 </div>
             `;
-            item.querySelector('.mini-speak-btn').addEventListener('click', () => speakArabic(w.ar));
+            item.querySelector('.mini-speak-btn').addEventListener('click', () => speakArabic(w.ar, `w_${w.id}`));
             hardWordsList.appendChild(item);
         });
     }
